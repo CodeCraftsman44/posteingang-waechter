@@ -7,9 +7,10 @@ never from the customer's message.
 import json
 import os
 import sqlite3
+import tempfile
 from datetime import datetime
 
-DB_PATH = os.environ.get("ERP_DB", "/tmp/erp.db")
+DB_PATH = os.environ.get("ERP_DB", os.path.join(tempfile.gettempdir(), "erp.db"))
 
 # Orders above these limits are not executed automatically but wait for a human.
 MAX_AUTO_QUANTITY = 100

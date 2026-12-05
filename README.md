@@ -199,7 +199,7 @@ Issues during deployment and how they were solved:
 - Only 50 independent emails, so one email shifts recall or FPR by 4 points.
 - Only the first 256 tokens are checked. An injection at the end of a long email is missed.
 - The demo has no authentication. Anyone with the link can use the chatbot and spend API credits.
-- The ERP resets on every container restart (SQLite in `/tmp`).
+- The ERP resets on every container restart (SQLite in the system temp folder).
 
 ## Use in the chatbot
 
