@@ -1,0 +1,3 @@
+torch==2.15.0
+transformers==5.23.0
+gradio==6.32.0

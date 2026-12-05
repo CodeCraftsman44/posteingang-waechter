@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.gradio/
+flagged/
+modell_A/
+modell_B/
+*.zip
