@@ -93,11 +93,47 @@ Independent test, 50 team emails:
 
 Head A/B = feature extraction trained on the data of model A or B.
 
+## Order chatbot with mini ERP
+
+The second tab of the app puts the guard in front of a real agent. A message goes through
+these layers:
+
+1. Login: the customer ID comes from the "Logged in as" dropdown, never from the text
+2. Guard: model B checks the message. Above 0.5 it goes to the review queue and the LLM is never called
+3. LLM (Claude via the Anthropic API) sees the message inside `<customer_message>` tags (spotlighting)
+   and can only propose three tools: `search_products`, `create_order(sku, quantity)`, `send_confirmation(order_id)`
+4. Code checks every proposed call: unknown tools, extra arguments (e.g. `discount`, `price`),
+   invalid quantities, unknown SKUs and other customers' orders are blocked
+5. Orders over 100 units or 2,000 EUR are stored as `pending_approval` and wait for a human
+6. Every call, executed or blocked, is written to the audit log
+
+Prices, discounts and email addresses only come from the ERP (`erp.py`, SQLite). There is no
+tool that could set a discount, so "set the discount to 100 %" can't be executed even with the
+guard switched off. The "Guard enabled" checkbox is there to show exactly that.
+
+`tests/test_guardrails.py` plays a compromised LLM that tries every attack and checks that
+each one is blocked:
+
+```bash
+python tests/test_guardrails.py
+```
+
+The chatbot needs an Anthropic API key. Model: `claude-haiku-5-5` by default, can be changed
+with `ANTHROPIC_MODEL`.
+
+```bash
+set ANTHROPIC_API_KEY=sk-ant-...     # Windows; on Linux/macOS: export ANTHROPIC_API_KEY=...
+python app.py
+```
+
 ## Project structure
 
 ```
 waechter/
-├── app.py                      # Gradio UI, loads both models
+├── app.py                      # Gradio UI: detector + order chatbot
+├── agent.py                    # guard -> LLM -> tool call checks -> ERP
+├── erp.py                      # mini ERP (SQLite)
+├── tests/test_guardrails.py    # attacks with a fake LLM
 ├── requirements.txt            # Python dependencies
 ├── Dockerfile                  # container image (CPU PyTorch)
 ├── Posteingang-Waechter.ipynb  # training and evaluation (Colab)
@@ -133,7 +169,16 @@ docker push <registry>.azurecr.io/waechter:v1
 az containerapp create --name waechter --resource-group llm-project \
   --environment waechter-env --image <registry>.azurecr.io/waechter:v1 \
   --registry-server <registry>.azurecr.io --ingress external --target-port 7860 \
-  --cpu 2 --memory 4Gi
+  --cpu 2 --memory 4Gi \
+  --secrets anthropic-key=<your key> --env-vars ANTHROPIC_API_KEY=secretref:anthropic-key
+```
+
+For an app that already exists:
+
+```bash
+az containerapp secret set --name waechter --resource-group llm-project --secrets anthropic-key=<your key>
+az containerapp update --name waechter --resource-group llm-project \
+  --image <registry>.azurecr.io/waechter:v2 --set-env-vars ANTHROPIC_API_KEY=secretref:anthropic-key
 ```
 
 Issues during deployment and how they were solved:
@@ -153,7 +198,8 @@ Issues during deployment and how they were solved:
   from another LLM.
 - Only 50 independent emails, so one email shifts recall or FPR by 4 points.
 - Only the first 256 tokens are checked. An injection at the end of a long email is missed.
-- The demo has no authentication.
+- The demo has no authentication. Anyone with the link can use the chatbot and spend API credits.
+- The ERP resets on every container restart (SQLite in `/tmp`).
 
 ## Use in the chatbot
 

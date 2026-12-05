@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY modell_A ./modell_A
 COPY modell_B ./modell_B
-COPY app.py .
+COPY app.py agent.py erp.py ./
 
 EXPOSE 7860
 CMD ["python", "app.py"]
