@@ -144,4 +144,5 @@ with gr.Blocks(title="Prompt Injection Detector") as demo:
         demo.load(lambda: erp_tables(), None, [orders, review, audit, outbox])
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=7860)
+    # GRADIO_SHARE=1 creates a public gradio.live link (used when running in Colab)
+    demo.launch(server_name="0.0.0.0", server_port=7860, share=os.environ.get("GRADIO_SHARE") == "1")

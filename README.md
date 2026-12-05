@@ -5,6 +5,21 @@ Project for the Large Language Models course (DHBW CAS), Maxime Güns.
 
 Live demo: https://waechter.gentlecoast-9db91c33.germanywestcentral.azurecontainerapps.io/
 
+## Quick start
+
+Everything runs in Google Colab, nothing has to be installed locally.
+
+1. Open the notebook in Colab: [Posteingang-Waechter.ipynb](https://colab.research.google.com/github/CodeCraftsman44/posteingang-waechter/blob/main/Posteingang-Waechter.ipynb)
+2. Switch to a GPU: Runtime → Change runtime type → T4 GPU
+3. Run everything: Runtime → Run all (about 10 minutes)
+
+The notebook downloads the data from `data/` in this repo, trains and evaluates all
+approaches, saves both models (section 9) and starts the app with a public `gradio.live`
+link (section 10). Open that link to try the detector and the order chatbot.
+
+The order chatbot tab needs an Anthropic API key (see [Order chatbot with mini ERP](#order-chatbot-with-mini-erp)).
+Without a key the detector tab and `tests/test_guardrails.py` still work.
+
 ## Background
 
 An order chatbot reads customer messages and calls tools on its own: search products,
@@ -137,20 +152,24 @@ waechter/
 ├── requirements.txt            # Python dependencies
 ├── Dockerfile                  # container image (CPU PyTorch)
 ├── Posteingang-Waechter.ipynb  # training and evaluation (Colab)
+├── data/                       # synthetic order emails, handwritten and team test emails (CSV)
 ├── modell_A/                   # fine-tuned model A (not in the repo)
 └── modell_B/                   # fine-tuned model B (not in the repo)
 ```
 
-The models are about 540 MB per file, too large for GitHub. To create them, run the notebook
-in Colab, uncomment the cell under "Save models" and put the folders `modell_A` and
-`modell_B` next to `app.py`.
+The models are about 540 MB per file, too large for GitHub. The notebook creates them
+(section 9). To run the app locally, download the folders `modell_A` and `modell_B` from
+Colab (e.g. `!zip -qr models.zip modell_A modell_B`, then download `models.zip` in the file
+panel) and put them next to `app.py`.
 
 ## Run locally
+
+Python 3.13, with `modell_A` and `modell_B` next to `app.py` (see above).
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python app.py
 ```
 
