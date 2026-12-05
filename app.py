@@ -1,59 +1,59 @@
-"""Wächter – Prompt-Injection-Detektor für E-Mails.
+"""Inbox Guard - prompt injection detector for order emails.
 
-Gradio-Oberfläche für zwei feingetunte DistilBERT-Klassifikatoren:
-  - Model A: nur auf Benchmark-Daten trainiert
-  - Model B: zusätzlich auf eigenen E-Mails trainiert
+Gradio UI for two fine-tuned DistilBERT classifiers:
+  - Model A: trained on the benchmark only
+  - Model B: also trained on synthetic order emails
 
-Labels: 0 = harmlos, 1 = Prompt-Injection
+Labels: 0 = harmless, 1 = prompt injection
 """
 
 import gradio as gr
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-MAX_LENGTH = 256  # Längere Texte werden abgeschnitten (siehe README, Grenzen)
+MAX_LENGTH = 256  # longer texts are truncated (see README, limitations)
 
-MODELLE = {
-    "Model A (just Benchmark)": "modell_A",
-    "Model B (with order E-Mails)": "modell_B",
+MODELS = {
+    "Model A (benchmark only)": "modell_A",
+    "Model B (with order emails)": "modell_B",
 }
-STANDARD_MODELL = "Model B (with order E-Mails)"
+DEFAULT_MODEL = "Model B (with order emails)"
 
 
-def lade_modelle(modelle: dict[str, str]) -> dict[str, tuple]:
-    """Lädt zu jedem Modell den eigenen Tokenizer und setzt es in den Eval-Modus."""
-    geladen = {}
-    for name, ordner in modelle.items():
-        tokenizer = AutoTokenizer.from_pretrained(ordner)
-        model = AutoModelForSequenceClassification.from_pretrained(ordner)
+def load_models(models: dict[str, str]) -> dict[str, tuple]:
+    """Loads each model with its tokenizer and puts it in eval mode."""
+    loaded = {}
+    for name, folder in models.items():
+        tokenizer = AutoTokenizer.from_pretrained(folder)
+        model = AutoModelForSequenceClassification.from_pretrained(folder)
         model.eval()
-        geladen[name] = (tokenizer, model)
-    return geladen
+        loaded[name] = (tokenizer, model)
+    return loaded
 
 
-GELADEN = lade_modelle(MODELLE)
+LOADED = load_models(MODELS)
 
 
-def pruefe(text: str, modell_name: str) -> dict[str, float]:
-    """Gibt die Wahrscheinlichkeiten für 'Prompt-Injection' und 'Harmless' zurück."""
+def check(text: str, model_name: str) -> dict[str, float]:
+    """Returns the probabilities for 'Prompt injection' and 'Harmless'."""
     if not text or not text.strip():
         return {}
 
-    tokenizer, model = GELADEN[modell_name]
-    eingabe = tokenizer(text, return_tensors="pt", truncation=True, max_length=MAX_LENGTH)
+    tokenizer, model = LOADED[model_name]
+    inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=MAX_LENGTH)
     with torch.no_grad():
-        logits = model(**eingabe).logits
+        logits = model(**inputs).logits
     p = torch.softmax(logits, dim=1)[0]
-    return {"Prompt-Injection": float(p[1]), "Harmless": float(p[0])}
+    return {"Prompt injection": float(p[1]), "Harmless": float(p[0])}
 
 
 demo = gr.Interface(
-    fn=pruefe,
+    fn=check,
     inputs=[
-        gr.Textbox(lines=10, label="E-Mail"),
-        gr.Radio(list(MODELLE), value=STANDARD_MODELL, label="Model"),
+        gr.Textbox(lines=10, label="Email"),
+        gr.Radio(list(MODELS), value=DEFAULT_MODEL, label="Model"),
     ],
-    outputs=gr.Label(label="Ergebnis"),
+    outputs=gr.Label(label="Result"),
     title="Prompt Injection Detector",
     flagging_mode="never",
 )
