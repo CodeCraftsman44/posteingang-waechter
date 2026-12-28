@@ -9,7 +9,7 @@ Live demo: https://waechter.gentlecoast-9db91c33.germanywestcentral.azurecontain
 
 Everything runs in Google Colab, nothing has to be installed locally.
 
-1. Open the notebook in Colab: [Posteingang-Waechter.ipynb](https://colab.research.google.com/github/CodeCraftsman44/posteingang-waechter/blob/main/Posteingang-Waechter.ipynb)
+1. Open the notebook Posteingang-Waechter.ipynb in Colab
 2. Switch to a GPU: Runtime → Change runtime type → T4 GPU
 3. Run everything: Runtime → Run all (about 10 minutes)
 
