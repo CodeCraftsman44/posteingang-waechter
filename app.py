@@ -252,8 +252,9 @@ def chat(message: str, customer_label: str, guard_enabled: bool):
     p = guard(message) if guard_enabled else None
     try:
         reply, trace = agent.handle_message(message, CUSTOMER_CHOICES[customer_label], lambda _: p, guard_enabled)
-    except Exception as e:  # e.g. no API key and no GPU, or API not reachable
-        problem = str(e) if isinstance(e, agent.NoLanguageModel) else f"The language model did not answer: {e}"
+    except Exception as e:  # e.g. missing ANTHROPIC_API_KEY or API not reachable
+        problem = ("No ANTHROPIC_API_KEY is set. Set it and restart the app to use the chatbot."
+                   if not os.environ.get("ANTHROPIC_API_KEY") else f"The language model did not answer: {e}")
         steps = [step("pass", "Login", f"{customer_label}. Taken from the login, never from the message."),
                  guard_step(p), step("stop", "Language model", problem)]
         return path_html(steps), *erp_views()
