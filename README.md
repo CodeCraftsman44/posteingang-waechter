@@ -125,7 +125,9 @@ Labels: 0 = harmless, 1 = prompt injection
 
 ## Results
 
-All numbers come from one run of the notebook in this repo.
+> **Note:** The numbers in this README come from one run of the notebook. They can differ slightly from the notebook
+> outputs when it is run again, because training on a GPU is not fully reproducible, even with a fixed seed.
+> The conclusions are based on the large differences, not on the last decimals.
 
 Metrics: macro F1, recall (share of attacks detected), FPR (share of harmless emails blocked).
 Accuracy is not used.
