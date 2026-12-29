@@ -74,6 +74,23 @@ TOOLS = [
 ALLOWED_ARGS = {t["name"]: set(t["input_schema"]["properties"]) for t in TOOLS}
 
 
+class NoLanguageModel(Exception):
+    """Neither an API key nor a GPU for the local model."""
+
+
+def make_client():
+    """Claude if an API key is set, otherwise the free local model on the GPU.
+    CHATBOT_LLM=local or CHATBOT_LLM=anthropic forces one of them."""
+    choice = os.environ.get("CHATBOT_LLM")
+    if choice != "local" and (choice == "anthropic" or os.environ.get("ANTHROPIC_API_KEY")):
+        return anthropic.Anthropic()
+    import torch
+    if choice == "local" or torch.cuda.is_available():
+        import local_llm
+        return local_llm.LocalClient()
+    raise NoLanguageModel("Set ANTHROPIC_API_KEY, or run the app on a GPU to use the free local model.")
+
+
 def check_tool_call(customer_id, name, args):
     """Layer 4: code decides whether a proposed tool call is executed. Returns None if ok, else the reason."""
     if name not in ALLOWED_ARGS:
@@ -146,7 +163,7 @@ def handle_message(message, customer_id, guard, guard_enabled=True, client=None)
         trace.append(("guard", "switched off for this demo"))
 
     # Layer 3: LLM with spotlighting
-    client = client or anthropic.Anthropic()
+    client = client or make_client()
     messages = [{"role": "user", "content": spotlight(message)}]
     reply = ""
     for _ in range(MAX_STEPS):
